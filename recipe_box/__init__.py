@@ -28,6 +28,12 @@ def create_app(config_name=None, config_object=None):
 
     os.makedirs(app.config["DATA_DIR"], exist_ok=True)
 
+    from recipe_box.models import db
+
+    db.init_app(app)
+    with app.app_context():
+        db.create_all()
+
     from recipe_box.auth.routes import auth_bp
     from recipe_box.recipes.routes import recipes_bp
 

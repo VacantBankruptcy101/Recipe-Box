@@ -4,7 +4,7 @@ Each function returns ``(ok, result_or_error_message)``; routes translate
 that into HTTP status codes.
 """
 
-from recipe_box.recipes import recipe_data
+from recipe_box.models import Recipe, db
 
 EDITABLE_FIELDS = ("title", "ingredients", "instructions", "servings", "prep_minutes")
 
@@ -27,14 +27,18 @@ def _clean(payload):
 
 
 def list_recipes(owner=None):
-    return True, recipe_data.list_recipes(owner=owner)
+    query = Recipe.query
+    if owner is not None:
+        query = query.filter_by(user_id=owner)
+    recipes = query.order_by(Recipe.id.desc()).all()
+    return True, [recipe.to_dict() for recipe in recipes]
 
 
 def get_recipe(recipe_id):
-    recipe = recipe_data.get_recipe(recipe_id)
+    recipe = db.session.get(Recipe, recipe_id)
     if recipe is None:
         return False, "recipe not found"
-    return True, recipe
+    return True, recipe.to_dict()
 
 
 def create_recipe(owner, payload):
@@ -44,7 +48,10 @@ def create_recipe(owner, payload):
         return False, error
     fields.setdefault("ingredients", [])
     fields.setdefault("instructions", "")
-    return True, recipe_data.create_recipe({"owner": owner, **fields})
+    recipe = Recipe(user_id=owner, **fields)
+    db.session.add(recipe)
+    db.session.commit()
+    return True, recipe.to_dict()
 
 
 def update_recipe(owner, recipe_id, payload):
@@ -57,7 +64,11 @@ def update_recipe(owner, recipe_id, payload):
     error = _validate(fields, partial=True)
     if error:
         return False, error
-    return True, recipe_data.update_recipe(recipe_id, fields)
+    recipe = db.session.get(Recipe, recipe_id)
+    for key, value in fields.items():
+        setattr(recipe, key, value)
+    db.session.commit()
+    return True, recipe.to_dict()
 
 
 def delete_recipe(owner, recipe_id):
@@ -66,5 +77,6 @@ def delete_recipe(owner, recipe_id):
         return False, recipe
     if recipe["owner"] != owner:
         return False, "not your recipe"
-    recipe_data.delete_recipe(recipe_id)
+    db.session.delete(db.session.get(Recipe, recipe_id))
+    db.session.commit()
     return True, {"deleted": recipe_id}
