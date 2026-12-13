@@ -64,7 +64,7 @@ class RecipeBoxTestCase(unittest.TestCase):
         self.assertEqual(created.status_code, 201)
         recipe_id = created.get_json()["id"]
 
-        self.assertEqual(len(self.client.get("/recipes").get_json()["recipes"]), 1)
+        self.assertEqual(len(self.client.get("/recipes").get_json()), 1)
         self.assertEqual(
             self.client.get(f"/recipes/{recipe_id}").get_json()["title"], "Pancakes"
         )

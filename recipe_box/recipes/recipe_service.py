@@ -58,7 +58,7 @@ def update_recipe(owner, recipe_id, payload):
     ok, recipe = get_recipe(recipe_id)
     if not ok:
         return False, recipe
-    if recipe["owner"] != owner:
+    if recipe["user_id"] != owner:
         return False, "not your recipe"
     fields = _clean(payload or {})
     error = _validate(fields, partial=True)
@@ -75,7 +75,7 @@ def delete_recipe(owner, recipe_id):
     ok, recipe = get_recipe(recipe_id)
     if not ok:
         return False, recipe
-    if recipe["owner"] != owner:
+    if recipe["user_id"] != owner:
         return False, "not your recipe"
     db.session.delete(db.session.get(Recipe, recipe_id))
     db.session.commit()

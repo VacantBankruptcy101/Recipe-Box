@@ -17,7 +17,7 @@ recipes_bp = Blueprint("recipes", __name__)
 def list_recipes():
     owner = request.args.get("owner")
     ok, result = recipe_service.list_recipes(owner=owner)
-    return jsonify(recipes=result)
+    return jsonify(result)
 
 
 @recipes_bp.post("")
