@@ -6,7 +6,9 @@ Each function returns ``(ok, result_or_error_message)``.
 
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from recipe_box.auth import auth_data
+from sqlalchemy.exc import IntegrityError
+
+from recipe_box.models import User, db
 
 MIN_PASSWORD_LENGTH = 8
 
@@ -17,16 +19,20 @@ def register(username, password):
         return False, "username is required"
     if not password or len(password) < MIN_PASSWORD_LENGTH:
         return False, f"password must be at least {MIN_PASSWORD_LENGTH} characters"
-    if auth_data.get_user(username) is not None:
+    if User.query.filter_by(username=username).first() is not None:
         return False, "username already taken"
-    created = auth_data.create_user(username, generate_password_hash(password))
-    if not created:
+    user = User(username=username, password_hash=generate_password_hash(password))
+    db.session.add(user)
+    try:
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
         return False, "username already taken"
     return True, {"username": username}
 
 
 def authenticate(username, password):
-    user = auth_data.get_user((username or "").strip())
-    if user is None or not check_password_hash(user["password_hash"], password or ""):
+    user = User.query.filter_by(username=(username or "").strip()).first()
+    if user is None or not check_password_hash(user.password_hash, password or ""):
         return False, "invalid username or password"
-    return True, {"username": user["username"]}
+    return True, {"username": user.username}
