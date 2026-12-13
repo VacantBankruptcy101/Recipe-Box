@@ -18,7 +18,7 @@ class Config:
 
 
     SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///recipe_box.db"
+        "DATABASE_URL", "sqlite:///recipes.db"
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
