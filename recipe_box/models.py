@@ -12,6 +12,8 @@ class User(db.Model):
     username = db.Column(db.String(80), unique=True, nullable=False, index=True)
     password_hash = db.Column(db.String(255), nullable=False)
 
+    recipes = db.relationship("Recipe", back_populates="user")
+
     def to_dict(self):
         return {"id": self.id, "username": self.username}
 
@@ -20,8 +22,10 @@ class Recipe(db.Model):
     __tablename__ = "recipes"
 
     id = db.Column(db.Integer, primary_key=True)
-    # Owner's username (auth still lives in the JSON data layer).
-    user_id = db.Column(db.String(80), nullable=False, index=True)
+    user_id = db.Column(
+        db.Integer, db.ForeignKey("users.id"), nullable=False, index=True
+    )
+    user = db.relationship("User", back_populates="recipes")
     title = db.Column(db.String(200), nullable=False)
     ingredients = db.Column(db.JSON, nullable=False, default=list)
     instructions = db.Column(db.Text, nullable=False, default="")
@@ -32,6 +36,7 @@ class Recipe(db.Model):
         return {
             "id": self.id,
             "user_id": self.user_id,
+            "owner": self.user.username if self.user else None,
             "title": self.title,
             "ingredients": self.ingredients or [],
             "instructions": self.instructions or "",

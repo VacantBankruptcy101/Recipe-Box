@@ -28,7 +28,19 @@ def create_app(config_name=None, config_object=None):
 
     os.makedirs(app.config["DATA_DIR"], exist_ok=True)
 
+    from sqlalchemy import event
+    from sqlalchemy.engine import Engine
+
     from recipe_box.models import db
+
+    @event.listens_for(Engine, "connect")
+    def _enable_sqlite_foreign_keys(dbapi_connection, _record):
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("PRAGMA foreign_keys=ON")
+        except Exception:
+            pass
+        cursor.close()
 
     db.init_app(app)
     with app.app_context():

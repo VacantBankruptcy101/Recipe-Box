@@ -4,7 +4,7 @@ Each function returns ``(ok, result_or_error_message)``; routes translate
 that into HTTP status codes.
 """
 
-from recipe_box.models import Recipe, db
+from recipe_box.models import Recipe, User, db
 
 EDITABLE_FIELDS = ("title", "ingredients", "instructions", "servings", "prep_minutes")
 
@@ -29,7 +29,7 @@ def _clean(payload):
 def list_recipes(owner=None):
     query = Recipe.query
     if owner is not None:
-        query = query.filter_by(user_id=owner)
+        query = query.join(Recipe.user).filter(User.username == owner)
     recipes = query.order_by(Recipe.id.desc()).all()
     return True, [recipe.to_dict() for recipe in recipes]
 
@@ -48,7 +48,10 @@ def create_recipe(owner, payload):
         return False, error
     fields.setdefault("ingredients", [])
     fields.setdefault("instructions", "")
-    recipe = Recipe(user_id=owner, **fields)
+    user = User.query.filter_by(username=owner).first()
+    if user is None:
+        return False, "owner not found"
+    recipe = Recipe(user=user, **fields)
     db.session.add(recipe)
     db.session.commit()
     return True, recipe.to_dict()
@@ -58,7 +61,7 @@ def update_recipe(owner, recipe_id, payload):
     ok, recipe = get_recipe(recipe_id)
     if not ok:
         return False, recipe
-    if recipe["user_id"] != owner:
+    if recipe["owner"] != owner:
         return False, "not your recipe"
     fields = _clean(payload or {})
     error = _validate(fields, partial=True)
@@ -75,7 +78,7 @@ def delete_recipe(owner, recipe_id):
     ok, recipe = get_recipe(recipe_id)
     if not ok:
         return False, recipe
-    if recipe["user_id"] != owner:
+    if recipe["owner"] != owner:
         return False, "not your recipe"
     db.session.delete(db.session.get(Recipe, recipe_id))
     db.session.commit()
