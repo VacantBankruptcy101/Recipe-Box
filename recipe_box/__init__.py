@@ -43,8 +43,13 @@ def create_app(config_name=None, config_object=None):
         cursor.close()
 
     db.init_app(app)
-    with app.app_context():
-        db.create_all()
+
+    from flask_migrate import Migrate
+
+    Migrate(app, db)
+    if not os.environ.get("SKIP_CREATE_ALL"):
+        with app.app_context():
+            db.create_all()
 
     from recipe_box.auth.routes import auth_bp
     from recipe_box.recipes.routes import recipes_bp
