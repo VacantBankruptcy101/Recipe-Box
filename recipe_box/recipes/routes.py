@@ -7,7 +7,8 @@ the owner may modify a recipe (enforced in the service layer).
 from flask import Blueprint, jsonify, request, session
 
 from recipe_box.auth.routes import login_required
-from recipe_box.extensions import cache
+from recipe_box.extensions import cache, limiter
+from recipe_box.recipes import rating_service
 from recipe_box.recipes import recipe_service
 
 recipes_bp = Blueprint("recipes", __name__)
@@ -65,4 +66,27 @@ def delete_recipe(recipe_id):
         status = 403 if result == "not your recipe" else 404
         return jsonify(error=result), status
     cache.clear()  # invalidate cached GET /recipes after successful write
+    return jsonify(result)
+
+
+@recipes_bp.post("/<recipe_id>/ratings")
+@login_required
+@limiter.limit("10 per minute")
+def rate_recipe(recipe_id):
+    ok, result = rating_service.rate_recipe(
+        session["username"], recipe_id, request.get_json(silent=True)
+    )
+    if not ok:
+        status = 404 if result == "recipe not found" else 400
+        return jsonify(error=result), status
+    cache.clear()  # invalidate cached rating summary + recipe list
+    return jsonify(result), 201
+
+
+@recipes_bp.get("/<recipe_id>/ratings")
+@cache.cached(timeout=60)
+def rating_summary(recipe_id):
+    ok, result = rating_service.rating_summary(recipe_id)
+    if not ok:
+        return jsonify(error=result), 404
     return jsonify(result)
