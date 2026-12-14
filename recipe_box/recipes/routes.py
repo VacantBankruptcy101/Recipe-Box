@@ -31,7 +31,6 @@ def create_recipe():
     )
     if not ok:
         return jsonify(error=result), 400
-    cache.clear()
     return jsonify(result), 201
 
 
@@ -53,7 +52,6 @@ def update_recipe(recipe_id):
     if not ok:
         status = 403 if result == "not your recipe" else 404 if result == "recipe not found" else 400
         return jsonify(error=result), status
-    cache.clear()
     return jsonify(result)
 
 
@@ -64,5 +62,4 @@ def delete_recipe(recipe_id):
     if not ok:
         status = 403 if result == "not your recipe" else 404
         return jsonify(error=result), status
-    cache.clear()
     return jsonify(result)
