@@ -5,6 +5,7 @@ from functools import wraps
 from flask import Blueprint, jsonify, request, session
 
 from recipe_box.auth import auth_service
+from recipe_box.extensions import limiter
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -20,6 +21,7 @@ def login_required(view):
 
 
 @auth_bp.post("/register")
+@limiter.limit("3 per minute")
 def register():
     data = request.get_json(silent=True) or {}
     ok, result = auth_service.register(data.get("username"), data.get("password"))
@@ -30,6 +32,7 @@ def register():
 
 
 @auth_bp.post("/login")
+@limiter.limit("5 per minute")
 def login():
     data = request.get_json(silent=True) or {}
     ok, result = auth_service.authenticate(data.get("username"), data.get("password"))

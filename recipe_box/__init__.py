@@ -44,11 +44,12 @@ def create_app(config_name=None, config_object=None):
 
     db.init_app(app)
 
-    from recipe_box.extensions import cache
+    from recipe_box.extensions import cache, limiter
 
     app.config.setdefault("CACHE_TYPE", "SimpleCache")
     app.config.setdefault("CACHE_DEFAULT_TIMEOUT", 60)
     cache.init_app(app)
+    limiter.init_app(app)
 
     from flask_migrate import Migrate
 
